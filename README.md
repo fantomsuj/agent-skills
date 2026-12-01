@@ -4,6 +4,7 @@ Skills for coding agents and chatbots. Each skill is a directory under `skills/`
 
 ## Skills
 
+- **[aside-extension-testing](skills/aside-extension-testing/SKILL.md):** tests unpacked browser extensions in Aside against live sites, including shadow-DOM controls, capture integrity, voice diagnostics, and visual overlaps.
 - **[capture-change-evidence](skills/capture-change-evidence/SKILL.md):** records before-and-after evidence and design decisions while making architectural or UI changes.
 - **[in-app-feedback-notes](skills/in-app-feedback-notes/SKILL.md):** builds an annotate-anything feedback layer into a web app. People point at an element in the running app and leave a note; the note is committed to the repo as a markdown file with a screenshot crop, drawn back as a mark on that element, and worked by a coordinator agent that claims and fixes it in PRs; a shipped fix shows as a "Fixed in PR N · try it" badge the author confirms or reopens in one tap, and each note carries the last 10 seconds of presses, gestures, pages and errors. Includes the file contract, capture and anchoring details, the GitHub commit path, trust rules for outside users, and a coordinator skill to drop into the target repo.
 - **[ste100-writing](skills/ste100-writing/SKILL.md):** writes PR titles, PR descriptions and commit messages in ASD-STE100 Simplified Technical English: short sentences, active voice, one word for one meaning, and a thorough explanation. Includes a word table, a before/after example and a check list.
