@@ -1,0 +1,4 @@
+interface:
+  display_name: "SVSD Decks"
+  short_description: "Design-school-grade HTML slide decks with real images and motion"
+  default_prompt: "Use $svsd-decks to build this presentation as a single animated HTML deck."

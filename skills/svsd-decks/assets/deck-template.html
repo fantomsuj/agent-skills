@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DECK TITLE</title>
+<!--
+  SVSD-style deck engine. Single file, no build step.
+  - 1920x1080 stage, auto-scaled and letterboxed.
+  - Keys: → / Space / PageDown / click = next step; ← / PageUp = back; Home/End; F = fullscreen; P = print view.
+  - Deep link: deck.html#7 opens slide 7.
+  - Elements with data-step="1..n" reveal one click at a time inside a slide.
+  - Animations replay every time a slide becomes active. Delay any animated element with style="--d:.4" (seconds).
+  - Pick ONE theme on <body>: theme-storybook | theme-editorial | theme-specimen | theme-night | theme-quiet
+  Delete the demo slides you don't need; keep the engine (CSS + script) intact.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..800,0..100,0..1&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter+Tight:wght@200..700&family=Xanh+Mono&family=Courier+Prime:wght@400;700&family=Instrument+Sans:wght@400..700&family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@400;500&family=Special+Elite&family=Reenie+Beanie&display=swap" rel="stylesheet">
+<style>
+/* ========== ENGINE ========== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+:root{
+  --ease:cubic-bezier(.2,.7,.1,1);          /* default out-expo-ish */
+  --spring:cubic-bezier(.34,1.56,.64,1);    /* overshoot for pops */
+  --W:1920px;--H:1080px;
+}
+#deck{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);transform-origin:0 0}
+.slide{position:absolute;inset:0;overflow:hidden;visibility:hidden;opacity:0;transition:opacity .5s var(--ease),visibility 0s .5s;
+  background:var(--bg);color:var(--ink);font-family:var(--body);padding:96px 120px}
+.slide.active{visibility:visible;opacity:1;transition:opacity .5s var(--ease),visibility 0s}
+img,video{display:block;max-width:100%}
+video{object-fit:cover}
+
+/* progress dots (bottom centre, tiny, like the runner-up deck) */
+#dots{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px;z-index:9;opacity:.55}
+#dots i{width:5px;height:5px;border-radius:9px;background:var(--dot,#888);transition:width .4s var(--ease)}
+#dots i.on{width:22px;background:var(--dot-on,#111)}
+
+/* ========== THEMES (fonts + palette tokens) ========== */
+/* 1. Storybook (Presto, winner): paper, graph grid, saturated colour fields, soft serif, connect-the-dots */
+.theme-storybook{--bg:#F6F3EC;--ink:#1F2A16;--muted:#6f6a60;--accent:#7A3FF2;--eyebrow:#B13FD9;
+  --display:"Fraunces",Georgia,serif;--body:"Inter Tight",system-ui,sans-serif;--mono:"Geist Mono",monospace;--hand:"Reenie Beanie",cursive;
+  --violet:#5532F0;--magenta:#D84BD3;--plum:#6B1B5C;--lime:#E3EAB7;--blush:#F7CBEA;--lilac:#E8E3F3;--cream:#F6F3EC}
+.theme-storybook h1,.theme-storybook h2{font-variation-settings:"SOFT" 100,"WONK" 1;font-weight:420}
+/* 2. Editorial book (Parallel, runner-up): white, literary serif, split layouts, colour scribbles, object photography */
+.theme-editorial{--bg:#FFFFFF;--ink:#141414;--muted:#8a8a8a;--accent:#D4573A;--eyebrow:#141414;
+  --display:"Newsreader",Georgia,serif;--body:"Newsreader",Georgia,serif;--mono:"Geist Mono",monospace;--hand:"Reenie Beanie",cursive;
+  --red:#D4573A;--green:#5E9B3B;--blue:#2E6FB0}
+/* 3. Swiss specimen (Palit): white, light tight grotesk, one highlighted word, giant numerals */
+.theme-specimen{--bg:#FFFFFF;--ink:#111111;--muted:#B9B9B9;--accent:#C8401E;--eyebrow:#111;
+  --display:"Inter Tight",system-ui,sans-serif;--body:"Inter Tight",system-ui,sans-serif;--mono:"Geist Mono",monospace;
+  --c1:#C8401E;--c2:#1F5E57;--c3:#3B6FD6;--c4:#5A2D6B}
+.theme-specimen h1,.theme-specimen h2,.theme-specimen .big{font-weight:300;letter-spacing:-.045em}
+/* 4. Night studio (Bento): near-black, condensed typewriter mono, watercolour + chalk lines */
+.theme-night{--bg:#0D0D0E;--ink:#ECE9E2;--muted:#6E6B66;--accent:#4C6BFF;--eyebrow:#8C8C8C;
+  --display:"Xanh Mono","Courier Prime",monospace;--body:"Xanh Mono","Courier Prime",monospace;--mono:"Courier Prime",monospace;--hand:"Reenie Beanie",cursive}
+/* 5. Quiet product (Margin): white, breadcrumb + chapter nav, dark laptop mockups, card fields */
+.theme-quiet{--bg:#FFFFFF;--ink:#121212;--muted:#A3A3A3;--accent:#121212;--eyebrow:#9A9A9A;
+  --display:"Instrument Sans",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;--mono:"Geist Mono",monospace}
+
+/* ========== TYPE ========== */
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.04;letter-spacing:-.02em}
+.t-hero{font-size:150px}
+.t-xl{font-size:104px}
+.t-l{font-size:76px;line-height:1.08}
+.t-m{font-size:54px;line-height:1.15}
+.t-s{font-size:34px;line-height:1.35}
+.t-body{font-size:26px;line-height:1.45}
+.t-cap{font-size:19px;line-height:1.4;color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);font-weight:500}
+.meta{position:absolute;font-size:15px;line-height:1.35;color:var(--muted);font-family:var(--body)}
+.meta b{color:var(--ink);font-weight:600}
+.meta.tl{left:40px;top:32px}.meta.tr{right:40px;top:32px;text-align:right;max-width:520px}
+.meta.bl{left:40px;bottom:32px}.meta.br{right:40px;bottom:32px;text-align:right}
+.source{position:absolute;left:40px;bottom:30px;font-size:14px;color:var(--muted)}
+.hand{font-family:var(--hand);font-size:56px;color:var(--muted);transform:rotate(-4deg)}
+.big{font-family:var(--display);font-size:300px;line-height:.9;letter-spacing:-.05em}
+.center{display:grid;place-items:center;text-align:center}
+.muted{color:var(--muted)}
+
+/* ========== LAYOUTS ========== */
+.l-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:28px}
+.l-left{display:flex;flex-direction:column;justify-content:center;gap:28px}
+/* label | media | caption  (Design Decision / feature walkthrough slides) */
+.l-tri{display:grid;grid-template-columns:1fr 760px 1fr;align-items:center;gap:56px}
+.l-tri>.lab{justify-self:end;text-align:right;align-self:start;margin-top:120px}
+.l-tri>.cap{align-self:end;margin-bottom:120px;max-width:360px}
+/* split headline wrapped around media: "Parallel. / Stories for" [video] "human / connection." */
+.l-wrap{display:grid;grid-template-columns:1fr 780px 1fr;grid-template-rows:auto auto;column-gap:0;align-content:center;height:100%}
+.l-wrap .a{grid-column:1;grid-row:1;justify-self:end;text-align:right;padding-right:24px}
+.l-wrap .m{grid-column:2;grid-row:1/3}
+.l-wrap .b{grid-column:3;grid-row:2;align-self:end;padding-left:24px}
+/* media left, deep-dive rail right (winner deck) */
+.l-rail{display:grid;grid-template-columns:1fr 360px;gap:64px;align-items:center;padding-right:0}
+.l-rail .rail{align-self:start;border-left:1px solid #0001;height:100%;padding:0 40px;margin-top:-96px;padding-top:96px}
+.l-2{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.l-3{display:grid;grid-template-columns:repeat(3,1fr);gap:56px;align-items:start}
+.fill{position:absolute;inset:0}
+.fill>img,.fill>video{width:100%;height:100%;object-fit:cover}
+
+/* ========== SURFACES ========== */
+.bg-violet{--bg:var(--violet);--ink:#fff;--muted:#fff9;--eyebrow:#fff}
+.bg-magenta{--bg:var(--magenta);--ink:#fff;--muted:#fff9;--eyebrow:#fff}
+.bg-plum{--bg:var(--plum);--ink:#fff;--muted:#fff9;--eyebrow:#F7CBEA}
+.bg-lime{--bg:var(--lime)}.bg-blush{--bg:var(--blush)}.bg-lilac{--bg:var(--lilac)}
+.bg-ink{--bg:#0D0D0E;--ink:#fff;--muted:#fff8}
+/* paper grain: put on any slide */
+.paper::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.35;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .38  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* graph-paper grid */
+.grid-paper::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:linear-gradient(#0000 calc(100% - 1px),#0002 0),linear-gradient(90deg,#0000 calc(100% - 1px),#0002 0);background-size:64px 64px}
+.slide>*{position:relative;z-index:1}
+.slide>.fill{position:absolute}
+.slide>.meta,.slide>.source{position:absolute}
+
+/* real-object photos: cut-outs or white-bg product shots melt into the page */
+.obj{filter:drop-shadow(0 30px 40px #0003)}
+.melt{mix-blend-mode:multiply}
+.tilt-l{transform:rotate(-4deg)}.tilt-r{transform:rotate(3deg)}
+.photo{border-radius:6px;box-shadow:0 20px 60px #0002}
+.bw{filter:grayscale(1) contrast(1.05)}
+
+/* ========== DEVICE FRAMES (get system details right: island, status bar) ========== */
+.iphone{width:390px;aspect-ratio:390/844;border-radius:64px;background:#0b0b0b;padding:14px;box-shadow:0 0 0 2px #2a2a2a,0 40px 80px #0004;position:relative}
+.iphone .screen{width:100%;height:100%;border-radius:50px;overflow:hidden;background:#fff;position:relative}
+.iphone .screen>img,.iphone .screen>video{width:100%;height:100%;object-fit:cover}
+.iphone::after{content:"";position:absolute;top:26px;left:50%;width:120px;height:35px;border-radius:20px;background:#000;transform:translateX(-50%);z-index:2}
+.iphone .status{position:absolute;top:24px;left:44px;right:40px;display:flex;justify-content:space-between;font:600 17px/1 -apple-system,"Inter Tight",sans-serif;z-index:2;color:#111}
+.macbook{width:1180px;position:relative}
+.macbook .lid{background:#0d0d0d;border-radius:22px 22px 0 0;padding:22px 22px 30px;box-shadow:0 0 0 2px #2b2b2b}
+.macbook .screen{aspect-ratio:16/10;overflow:hidden;border-radius:6px;background:#fff}
+.macbook .screen>*{width:100%;height:100%;object-fit:cover}
+.macbook .base{height:22px;margin:0 -60px;background:linear-gradient(#cfcfd2,#9c9ca1);border-radius:0 0 18px 18px}
+.browser{border-radius:14px;overflow:hidden;box-shadow:0 30px 80px #0003;background:#fff}
+.browser .bar{height:44px;background:#f1f0ee;display:flex;align-items:center;gap:8px;padding:0 16px}
+.browser .bar i{width:12px;height:12px;border-radius:9px;background:#d9d6d0}
+
+/* ========== MOTION PRIMITIVES (replay on each slide entry) ========== */
+.slide .rise,.slide .fade,.slide .pop,.slide .slide-l,.slide .slide-r,.slide .unblur{opacity:0}
+.slide.active .rise{animation:rise .9s var(--ease) both;animation-delay:calc(var(--d,0)*1s)}
+.slide.active .fade{animation:fade 1s ease both;animation-delay:calc(var(--d,0)*1s)}
+.slide.active .pop{animation:pop .7s var(--spring) both;animation-delay:calc(var(--d,0)*1s)}
+.slide.active .slide-l{animation:slidel 1s var(--ease) both;animation-delay:calc(var(--d,0)*1s)}
+.slide.active .slide-r{animation:slider 1s var(--ease) both;animation-delay:calc(var(--d,0)*1s)}
+.slide.active .unblur{animation:unblur 1.4s var(--ease) both;animation-delay:calc(var(--d,0)*1s)}
+@keyframes rise{from{opacity:0;transform:translateY(28px);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
+@keyframes slidel{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
+@keyframes slider{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}
+@keyframes unblur{from{opacity:0;filter:blur(24px);transform:scale(1.04)}to{opacity:1;filter:none;transform:none}}
+/* stagger: children animate one after another (set --gap on parent, default .08s) */
+.slide.active .stagger>*{animation:rise .8s var(--ease) both;animation-delay:calc(var(--d,0)*1s + var(--i,0)*var(--gap,.08s))}
+.slide .stagger>*{opacity:0}
+/* word-by-word headline reveal: wrap with class="words" (JS splits) */
+.words .w{display:inline-block;opacity:0}
+.slide.active .words .w{animation:rise .8s var(--ease) both;animation-delay:calc(var(--d,0)*1s + var(--i)*.06s)}
+/* gray-to-ink: text that "lights up" (questions, the active line of the brief) */
+.slide .ink-in{color:var(--muted)}
+.slide.active .ink-in{animation:inkin 1.2s ease both;animation-delay:calc(var(--d,.5)*1s)}
+@keyframes inkin{to{color:var(--ink)}}
+/* highlight block behind one word (Palit). <mark class="hl" style="--c:#C8401E">word</mark> */
+mark.hl{color:inherit;padding:0 .06em;margin:0 .02em;background:linear-gradient(var(--c,var(--accent)),var(--c,var(--accent))) no-repeat 0 0/0% 100%}
+.slide.active mark.hl{animation:hl .75s var(--ease) both;animation-delay:calc(var(--d,.35)*1s)}
+@keyframes hl{to{background-size:100% 100%;color:#fff}}
+/* the brief as a progress tracker: <p class="track"><span>line</span><span class="on">line</span>...</p> */
+.track span{display:block;color:var(--muted);transition:color .6s}
+.slide.active .track span.on{animation:inkin 1s ease both;animation-delay:.3s}
+/* step reveal */
+[data-step]{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease),filter .6s}
+[data-step].shown{opacity:1;transform:none}
+[data-step].dim{opacity:.25}
+/* SVG line drawing: add class="draw" to <svg>; every path/line/polyline strokes itself in */
+svg.draw path,svg.draw line,svg.draw polyline,svg.draw circle.stroke{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.slide.active svg.draw path,.slide.active svg.draw line,.slide.active svg.draw polyline,.slide.active svg.draw circle.stroke{animation:draw var(--dur,1.6s) var(--ease) forwards;animation-delay:calc(var(--d,0)*1s + var(--i,0)*.12s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+/* hand-drawn "boil" jitter: add class="boil" to an svg; filter seeds cycle while slide is active */
+.boil{filter:url(#boil)}
+/* scribble burst (runner-up): small marks scale out from the centre around a question */
+.slide .burst>*{opacity:0}
+.slide.active .burst>*{animation:burst 1s var(--spring) both;animation-delay:calc(.2s + var(--i,0)*.05s)}
+@keyframes burst{from{opacity:0;transform:translate(var(--fx,0),var(--fy,0)) scale(.2) rotate(-20deg)}to{opacity:1;transform:none}}
+/* image ring that slowly turns (book wheel). JS lays out .ring>img in a circle */
+.ring{position:absolute;left:50%;top:50%;width:0;height:0}
+.ring .spin{position:absolute;left:0;top:0;animation:spin var(--period,90s) linear infinite}
+.ring img{position:absolute;width:var(--iw,150px);max-width:none;transform-origin:center;filter:drop-shadow(0 12px 18px #0003)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* "fading into the past": blur + desaturate part of the scene. Place .fog over media */
+.fog{position:absolute;inset:0;backdrop-filter:blur(14px) grayscale(1);-webkit-backdrop-filter:blur(14px) grayscale(1);
+  mask-image:linear-gradient(var(--fog-dir,90deg),#000 25%,#0000 60%);-webkit-mask-image:linear-gradient(var(--fog-dir,90deg),#000 25%,#0000 60%);opacity:0;transition:opacity 1.6s ease}
+.fog.on,.slide.active [data-step].shown.fog{opacity:1}
+/* animated mesh gradient (brand reveal) */
+.mesh{position:absolute;inset:-20%;filter:blur(70px) saturate(1.3);z-index:0}
+.mesh i{position:absolute;width:60%;height:60%;border-radius:50%;mix-blend-mode:normal;animation:float 14s ease-in-out infinite alternate}
+.mesh i:nth-child(1){background:#FF5BD0;left:-5%;top:0}
+.mesh i:nth-child(2){background:#E7FF3A;left:40%;top:-10%;animation-duration:17s}
+.mesh i:nth-child(3){background:#3BA0FF;left:10%;top:45%;animation-duration:12s}
+.mesh i:nth-child(4){background:#7CFF7A;left:55%;top:40%;animation-duration:19s}
+@keyframes float{to{transform:translate(18%,-12%) scale(1.25)}}
+/* scattered card field (Margin). JS places .scatter>* randomly (seeded) and flies them in */
+.scatter{position:absolute;inset:0}
+.scatter>*{position:absolute;width:var(--cw,170px);max-width:none;opacity:0;border-radius:4px;box-shadow:0 8px 20px #0002}
+.slide.active .scatter>*{animation:land 1.1s var(--ease) both;animation-delay:calc(var(--i)*.03s)}
+@keyframes land{from{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(.7)}to{opacity:1;transform:rotate(var(--r))}}
+/* gradient orb "mood" faces (winner) */
+.orb{width:180px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 40%),conic-gradient(from 200deg,var(--o1,#ff5bd0),var(--o2,#c7ff3a),var(--o3,#3ba0ff),var(--o1,#ff5bd0));filter:saturate(1.2);box-shadow:inset 0 -20px 40px #0003;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.05)}}
+/* chapter nav row used as section dividers (Margin) */
+.chapters{display:flex;gap:56px;font-size:30px;color:#d6d6d6}
+.chapters .on{color:var(--ink)}
+.slide.active .chapters .on{animation:inkin .9s ease both}
+/* translucent question box over a dimmed, blurred screenshot (Bento) */
+.qbox{background:#3E5BFF55;border:1px solid #8EA0FF88;backdrop-filter:blur(6px);padding:28px 48px;font-size:52px;line-height:1.2;color:#fff;text-align:center}
+.dimmed{filter:blur(3px) brightness(.35)}
+/* typewriter: class="type" (JS) */
+.type .caret{display:inline-block;width:.5ch;background:currentColor;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ========== PRINT (one slide per page, all states shown) ========== */
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;background:#fff}
+  #deck{position:static;transform:none!important}
+  .slide{position:relative;visibility:visible;opacity:1;page-break-after:always;width:1920px;height:1080px}
+  .slide *{animation:none!important;transition:none!important}
+  .slide .rise,.slide .fade,.slide .pop,.slide .slide-l,.slide .slide-r,.slide .unblur,.slide .stagger>*,.words .w,.burst>*,.scatter>*,[data-step]{opacity:1!important;transform:none;filter:none}
+  mark.hl{background-size:100% 100%;color:#fff}
+  svg.draw *{stroke-dashoffset:0!important}
+  #dots{display:none}
+}
+@media (prefers-reduced-motion:reduce){.slide *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+
+<body class="theme-storybook">
+<!-- shared SVG defs: boil filter for hand-drawn jitter -->
+<svg width="0" height="0" style="position:absolute">
+  <filter id="boil"><feTurbulence id="boilNoise" type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+</svg>
+
+<main id="deck">
+
+<!-- ===== DEMO SLIDES: replace with your story. Each shows one component. ===== -->
+
+<!-- 1. Cold-open title: split headline wrapped around looping media + corner meta -->
+<section class="slide paper">
+  <div class="meta tl"><b>Team</b><br>Name One<br>Name Two<br>Name Three</div>
+  <div class="l-wrap">
+    <h1 class="a t-l rise">Product.<br>A promise for</h1>
+    <div class="m unblur" style="--d:.2"><video src="assets/hero-loop.mp4" poster="assets/hero.jpg" muted loop playsinline style="width:780px;aspect-ratio:16/10"></video></div>
+    <h1 class="b t-l rise" style="--d:.5">the people<br>it serves.</h1>
+  </div>
+  <div class="meta bl"><b>Event</b><br>Date</div>
+</section>
+
+<!-- 2. Context metadata row (timeline / team / skills) with eyebrows -->
+<section class="slide paper grid-paper">
+  <div class="l-3 stagger" style="margin-top:300px;--gap:.12s">
+    <div><p class="eyebrow">Timeline</p><p class="t-s">5 days + extra week</p></div>
+    <div><p class="eyebrow">Team</p><p class="t-s">Name One<br>Name Two</p></div>
+    <div><p class="eyebrow">Skills</p><p class="t-s">Prototyping<br>Visual Design<br>Interaction Design</p></div>
+  </div>
+  <p class="hand" style="position:absolute;left:120px;bottom:160px">a quick note in pencil</p>
+</section>
+
+<!-- 3. Section question on a colour field with a connect-the-dots drawing -->
+<section class="slide bg-lime paper grid-paper">
+  <h2 class="t-l words" style="margin-top:300px;max-width:900px">How might we turn the brief into one sharp question?</h2>
+  <svg class="dots" viewBox="0 0 1920 1080" style="position:absolute;inset:0" data-count="14" data-color="#B8C240">
+    <path d="M1250 980 L1500 520 L1640 780 L1800 300 L1900 160"/>
+  </svg>
+</section>
+
+<!-- 4. Brand reveal on an animated mesh gradient -->
+<section class="slide" style="--bg:#000;--ink:#fff">
+  <div class="mesh"><i></i><i></i><i></i><i></i></div>
+  <div class="l-center" style="height:100%">
+    <h1 class="t-hero unblur" style="font-family:'Special Elite',var(--display)">Product</h1>
+  </div>
+</section>
+
+<!-- 5. One idea + highlighted word (specimen style works in any theme) -->
+<section class="slide">
+  <div class="meta tl">Section name</div>
+  <div class="l-center" style="height:100%">
+    <h2 class="t-xl">Product is <mark class="hl" style="--c:var(--violet,#C8401E)">opinionated</mark></h2>
+  </div>
+</section>
+
+<!-- 6. Big stat with count-up + source footnote -->
+<section class="slide">
+  <div class="l-left" style="height:100%">
+    <div class="big"><span class="count" data-to="76">0</span>%</div>
+    <p class="t-s rise" style="--d:.6;max-width:900px">of people interviewed find colour in their own photos.</p>
+  </div>
+  <p class="source">Source: our survey, 17 interviews, Nov 2026</p>
+</section>
+
+<!-- 7. Design Decision: label | device | caption -->
+<section class="slide">
+  <div class="l-tri" style="height:100%">
+    <h3 class="lab t-m rise">Design<br>Decision 01</h3>
+    <div class="iphone pop" style="--d:.15;justify-self:center"><div class="status"><span>9:41</span><span>●●●</span></div><div class="screen"><video src="assets/flow-01.mp4" poster="assets/flow-01.jpg" muted loop playsinline></video></div></div>
+    <p class="cap t-s rise" style="--d:.4">Designing for expression</p>
+  </div>
+</section>
+
+<!-- 8. Deep dive: media left, rail right; build with data-step -->
+<section class="slide bg-lilac" style="padding-right:0">
+  <div class="l-rail" style="height:100%">
+    <div style="position:relative;height:760px">
+      <img class="photo tilt-l" data-step="1" src="assets/ref-1.jpg" alt="" style="position:absolute;left:0;top:40px;width:420px">
+      <img class="photo tilt-r" data-step="2" src="assets/ref-2.jpg" alt="" style="position:absolute;left:380px;top:180px;width:420px">
+      <img class="photo" data-step="3" src="assets/ref-3.jpg" alt="" style="position:absolute;left:760px;top:60px;width:420px">
+    </div>
+    <aside class="rail"><p class="eyebrow">Deep dive ↗</p><h3 class="t-s" style="margin-top:12px">Paper Engineering</h3></aside>
+  </div>
+</section>
+
+<!-- 9. Question with scribble burst (editorial) -->
+<section class="slide">
+  <div class="burst" style="position:absolute;inset:0">
+    <svg class="boil" style="position:absolute;left:180px;top:120px;--fx:400px;--fy:300px" width="220" height="120" viewBox="0 0 220 120"><path d="M10 90 C 60 10, 120 10, 110 60 S 60 110, 90 70 S 180 30, 210 40" fill="none" stroke="#D4573A" stroke-width="7" stroke-linecap="round"/></svg>
+    <svg class="boil" style="position:absolute;right:160px;top:160px;--fx:-400px;--fy:300px" width="160" height="200" viewBox="0 0 160 200"><path d="M80 10 C 140 40, 150 120, 80 150 C 30 170, 10 100, 60 80" fill="none" stroke="#2E6FB0" stroke-width="7" stroke-linecap="round"/></svg>
+    <svg class="boil" style="position:absolute;left:120px;bottom:140px;--fx:400px;--fy:-300px" width="520" height="160" viewBox="0 0 520 160"><path d="M10 140 C 120 120, 160 40, 230 70 C 300 100, 240 150, 210 120 C 180 80, 380 40, 510 20" fill="none" stroke="#5E9B3B" stroke-width="7" stroke-linecap="round"/></svg>
+  </div>
+  <div class="l-center" style="height:100%"><h2 class="t-m ink-in">How do private notes become a live conversation?</h2></div>
+</section>
+
+<!-- 10. Ring of real objects slowly turning, with fog for "fading into the past" -->
+<section class="slide">
+  <div class="ring" data-radius="420" style="--iw:150px;--period:120s"><div class="spin">
+    <img src="assets/obj-1.jpg" alt=""><img src="assets/obj-2.jpg" alt=""><img src="assets/obj-3.jpg" alt=""><img src="assets/obj-4.jpg" alt="">
+    <img src="assets/obj-5.jpg" alt=""><img src="assets/obj-6.jpg" alt=""><img src="assets/obj-7.jpg" alt=""><img src="assets/obj-8.jpg" alt="">
+    <img src="assets/obj-9.jpg" alt=""><img src="assets/obj-10.jpg" alt=""><img src="assets/obj-11.jpg" alt=""><img src="assets/obj-12.jpg" alt="">
+  </div></div>
+  <div class="fog" data-step="1"></div>
+  <div class="l-center" style="height:100%"><p class="t-s" style="max-width:380px">Objects, and the stories within, connect us</p></div>
+</section>
+
+<!-- 11. Chapter divider (quiet) -->
+<section class="slide theme-quiet" style="font-family:var(--body)">
+  <div class="l-center" style="height:100%"><nav class="chapters"><span>Research</span><span>Capture</span><span class="on">Archive</span><span>Handoff</span><span>Design</span></nav></div>
+</section>
+
+<!-- 12. Scattered card field -->
+<section class="slide">
+  <div class="scatter" data-seed="7">
+    <img src="assets/card-1.jpg" alt=""><img src="assets/card-2.jpg" alt=""><img src="assets/card-3.jpg" alt=""><img src="assets/card-4.jpg" alt="">
+    <img src="assets/card-5.jpg" alt=""><img src="assets/card-6.jpg" alt=""><img src="assets/card-7.jpg" alt=""><img src="assets/card-8.jpg" alt="">
+  </div>
+</section>
+
+<!-- 13. Closing thesis on a bold field + pencil signature -->
+<section class="slide bg-magenta paper">
+  <p class="hand" style="position:absolute;left:80px;top:60px;color:#2a0a2a;font-size:110px">product</p>
+  <div class="l-center" style="height:100%">
+    <p class="eyebrow">Happily ever after</p>
+    <h2 class="t-m rise" style="--d:.2;max-width:1100px">One sentence that says what you believe and why it matters.</h2>
+  </div>
+</section>
+
+</main>
+<nav id="dots"></nav>
+
+<script>
+(()=>{
+const deck=document.getElementById('deck');
+const slides=[...deck.querySelectorAll(':scope>.slide')];
+let cur=0,step=0;
+
+/* scale stage to window */
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);deck.style.transform=`translate(-50%,-50%) scale(${s})`;deck.style.transformOrigin='center';deck.style.left='50%';deck.style.top='50%';}
+addEventListener('resize',fit);fit();
+
+/* one-time setup */
+function setup(){
+  // stagger indices
+  document.querySelectorAll('.stagger,.burst').forEach(p=>[...p.children].forEach((c,i)=>c.style.setProperty('--i',i)));
+  // split words
+  document.querySelectorAll('.words').forEach(el=>{
+    const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t))f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s);}});c.replaceWith(f);}else if(c.nodeType===1&&!c.classList.contains('w'))walk(c);});};
+    walk(el);el.querySelectorAll('.w').forEach((w,i)=>w.style.setProperty('--i',i));
+  });
+  // path lengths for draw
+  document.querySelectorAll('svg.draw').forEach(svg=>svg.querySelectorAll('path,line,polyline,circle.stroke').forEach((p,i)=>{try{p.style.setProperty('--len',Math.ceil(p.getTotalLength()+2));}catch(e){p.style.setProperty('--len',4000)}p.style.setProperty('--i',i);}));
+  // connect-the-dots: numbered dots along the first path, line draws through them
+  document.querySelectorAll('svg.dots').forEach(svg=>{
+    const ns='http://www.w3.org/2000/svg',p=svg.querySelector('path'),n=+(svg.dataset.count||12),col=svg.dataset.color||'currentColor';
+    const L=p.getTotalLength();p.setAttribute('fill','none');p.setAttribute('stroke',col);p.setAttribute('stroke-width',svg.dataset.width||10);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
+    p.style.setProperty('--len',Math.ceil(L+2));p.style.setProperty('--dur',(svg.dataset.dur||2.4)+'s');p.style.animationTimingFunction='linear';svg.classList.add('draw');
+    for(let k=0;k<n;k++){const pt=p.getPointAtLength(L*k/(n-1));const g=document.createElementNS(ns,'g');g.setAttribute('class','pop');g.style.setProperty('--d',(k*(+(svg.dataset.dur||2.4))/n).toFixed(2));g.style.transformOrigin=`${pt.x}px ${pt.y}px`;g.style.transformBox='view-box';
+      g.innerHTML=`<circle cx="${pt.x}" cy="${pt.y}" r="7" fill="#111"/><text x="${pt.x+12}" y="${pt.y-12}" font-size="26" font-family="var(--body)" fill="#111">${k+1}</text>`;svg.append(g);}
+  });
+  // ring layout
+  document.querySelectorAll('.ring').forEach(r=>{const imgs=[...r.querySelectorAll('img')],R=+(r.dataset.radius||420);imgs.forEach((im,i)=>{const a=i/imgs.length*Math.PI*2;im.style.left=`${Math.cos(a)*R}px`;im.style.top=`${Math.sin(a)*R}px`;im.style.transform=`translate(-50%,-50%) rotate(${a*180/Math.PI+90}deg)`;});});
+  // scatter layout (seeded so it is stable)
+  document.querySelectorAll('.scatter').forEach(sc=>{let s=+(sc.dataset.seed||1);const rnd=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296;
+    [...sc.children].forEach((c,i)=>{c.style.left=`${6+rnd()*80}%`;c.style.top=`${8+rnd()*72}%`;c.style.setProperty('--r',`${(rnd()-.5)*10}deg`);c.style.setProperty('--fr',`${(rnd()-.5)*40}deg`);c.style.setProperty('--fx',`${(rnd()-.5)*900}px`);c.style.setProperty('--fy',`${(rnd()-.5)*700}px`);c.style.setProperty('--i',i);});});
+  // dots nav
+  const nav=document.getElementById('dots');slides.forEach(()=>nav.append(document.createElement('i')));
+}
+
+/* per-entry effects */
+function countUp(el){const to=+el.dataset.to,dec=(el.dataset.to.split('.')[1]||'').length,t0=performance.now(),D=+(el.dataset.dur||1400);
+  const tick=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,4);el.textContent=(to*e).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec});if(k<1)requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+function typeOut(el){const txt=el.dataset.text||(el.dataset.text=el.textContent);el.textContent='';const c=document.createElement('span');c.className='caret';c.innerHTML='&nbsp;';el.append(c);let i=0;
+  const iv=setInterval(()=>{c.before(txt[i++]||'');if(i>=txt.length)clearInterval(iv);},+(el.dataset.speed||28));}
+let boilTimer=null;
+function enter(s){
+  s.querySelectorAll('.count').forEach(countUp);
+  s.querySelectorAll('.type').forEach(typeOut);
+  s.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{});});
+  clearInterval(boilTimer);if(s.querySelector('.boil')){let k=1;const n=document.getElementById('boilNoise');boilTimer=setInterval(()=>n.setAttribute('seed',(k=k%4+1)),130);}
+}
+function leave(s){s.querySelectorAll('video').forEach(v=>v.pause());}
+
+function maxStep(s){return Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));}
+function render(prev){
+  slides.forEach((s,i)=>s.classList.toggle('active',i===cur));
+  const s=slides[cur];
+  s.querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('shown',+e.dataset.step<=step));
+  [...document.querySelectorAll('#dots i')].forEach((d,i)=>d.classList.toggle('on',i===cur));
+  const dark=getComputedStyle(s).getPropertyValue('--ink').trim().toLowerCase();document.getElementById('dots').style.setProperty('--dot-on',dark||'#111');
+  if(prev!==cur){if(prev!=null&&slides[prev])leave(slides[prev]);enter(s);}
+  history.replaceState(null,'','#'+(cur+1));
+}
+function go(n,st=0){const p=cur;cur=Math.max(0,Math.min(slides.length-1,n));step=st;render(p);}
+function next(){if(step<maxStep(slides[cur])){step++;render(cur);}else if(cur<slides.length-1)go(cur+1);}
+function prev(){if(step>0){step--;render(cur);}else if(cur>0)go(cur-1,maxStep(slides[cur-1]));}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f')document.documentElement.requestFullscreen?.();
+  else if(e.key==='p')print();
+});
+addEventListener('click',e=>{if(e.target.closest('a,button,video[controls]'))return;(e.clientX<innerWidth*0.25?prev:next)();});
+setup();
+const start=Math.max(0,(parseInt(location.hash.slice(1))||1)-1);cur=-1;go(start);
+window.deck={go,next,prev,slides,get index(){return cur}};
+})();
+</script>
+</body>
+</html>
