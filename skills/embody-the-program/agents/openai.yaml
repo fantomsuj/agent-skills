@@ -1,0 +1,4 @@
+interface:
+  display_name: "Embody the Program"
+  short_description: "Map a program's hidden structure so you can point at it and steer"
+  default_prompt: "Use $embody-the-program to map the part of this codebase my request touches, before you change it."
