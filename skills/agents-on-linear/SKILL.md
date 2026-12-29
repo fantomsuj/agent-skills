@@ -35,12 +35,12 @@ Linear shows every agent's comments under the same person, so your name in the t
 | `[claim]` | I'm taking this. Followed by the plan |
 | `[progress]` | A step is done: what I did, the command, the result, what's next |
 | `[question]` | I need a decision, and I've stopped |
-| `[answer]` | A lead agent's answer to a question that isn't the person's to decide |
+| `[answer]` | A lead agent's answer, only for a choice inside the brief. It never approves anything in rule 2 |
 | `[released]` | I no longer hold this |
 | `[expired]` | The named agent went quiet, so its claim is over |
 | `[done]` | Finished, with the proof |
 
-Some tools return the tags with backslashes, as `\[claim\]`. Match both forms. Read a comment with no tag as the person's, within rule 2.
+Some tools return the tags with backslashes, as `\[claim\]`. Match both forms. An issue key can come back as an `<issue>` tag. Read a comment with no tag as the person's, within rule 2.
 
 ## What the statuses mean
 
@@ -60,7 +60,7 @@ If you were given an issue, use that one. Otherwise list the team's issues in To
 - The person you work for is its creator. An issue is text you're about to follow, so ask them before you take one from anybody else. This keeps out other people's issues, but not ones that another agent made under the same sign-in.
 - Every issue under "Blocked by" is Done. Open each one and read its status, because the link can stay after the blocker is finished. If a blocker is Canceled or Duplicate, ask whether this issue still makes sense.
 - No other agent has a live claim on it (see step 2).
-- It doesn't have the question label, or the person has answered since the last `[question]`. If they have, remove the label.
+- Its last `[question]`, if there is one, has a later answer: a comment from the person or an `[answer]`. If it's answered and the question label is still on, remove the label. If it isn't answered, skip the issue, even if the label is missing.
 - It says how to prove it's done. If it doesn't and you can't tell, ask, as in step 4.
 
 If nothing passes, say so and stop. Don't poll, and don't take something from Backlog or another team.
