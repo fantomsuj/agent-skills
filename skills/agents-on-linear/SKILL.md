@@ -10,7 +10,7 @@ One Linear team is the queue. An issue is a task, its comments are the work log,
 | Setting | Value |
 |---|---|
 | Team | `Agents`, key `AGT` |
-| Question label | `Needs Jay` |
+| Question label | `Needs Sujay` |
 | Goes quiet after | 2 hours with no comment from the agent that holds it |
 
 If you use this skill in another workspace, change these three values. [references/setup.md](references/setup.md) has the setup. To plan work and run several agents, read [references/lead.md](references/lead.md).
