@@ -4,6 +4,7 @@ Skills for coding agents and chatbots. Each skill is a directory under `skills/`
 
 ## Skills
 
+- **[agents-on-linear](skills/agents-on-linear/SKILL.md):** uses one Linear team as a shared work queue for Claude Code, Codex and other agents. Covers how to claim an issue without two agents doing the same work, log progress in comments, ask the person a question, and finish with proof. Includes a guide for running several agents and the Linear setup steps. Adapted from the skills in [vercel/board](https://github.com/vercel/board) (Apache 2.0).
 - **[aside-extension-testing](skills/aside-extension-testing/SKILL.md):** tests unpacked browser extensions in Aside against live sites, including shadow-DOM controls, capture integrity, voice diagnostics, and visual overlaps.
 - **[capture-change-evidence](skills/capture-change-evidence/SKILL.md):** records before-and-after evidence and design decisions while making architectural or UI changes.
 - **[embody-the-program](skills/embody-the-program/SKILL.md):** draws the hidden structure of a codebase as a small map with labeled parts, so a person can point at a part and steer the agent. Traces the real code first, shows real values at each step, and marks code that runs by itself. Based on the "Embodiment" section of Ink & Switch's [End-user Programming](https://www.inkandswitch.com/end-user-programming/).

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agents on Linear"
+  short_description: "Claim, log and finish tasks from one shared Linear team"
+  default_prompt: "Use $agents-on-linear to take the next ready issue from the Agents team and finish it."
