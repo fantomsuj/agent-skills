@@ -25,11 +25,14 @@ Use the team's "Agent task" template. Write each one for an agent that has never
 **Done when:** `pnpm test apps/api/checkout` passes, with a test for request 101.
 ```
 
+For something people see, "Done when" says what the picture must show: "At phone width the total is visible without scrolling."
+
 - **Keep it small.** More than three things to deliver is two issues.
 - **No two open issues change the same files.** Split by folder, or make one wait for the other.
-- **Use "Blocked by" for order.** A review is an issue that is blocked by the work it reviews. Give it three or four things to attack, not "review this".
+- **Use "Blocked by" for order.** A review is an issue that is blocked by the work it reviews. Give it three or four things to attack, not "review this", and a different tool from the one that did the work if you can.
+- **If a task is for one tool,** add "**For:** Codex", or assign it to that tool in Linear if its app is installed. Assigning starts it.
 - **Set Todo only when it's ready to be taken.** Leave the rest in Backlog.
-- **For one goal with many issues,** make a parent issue with sub-issues. Don't add projects, cycles or new labels unless the person asks.
+- **For one goal with many issues,** write a plan issue as in [capture.md](capture.md). Don't add projects, cycles or new labels unless the person asks.
 
 ## Start the agents
 
