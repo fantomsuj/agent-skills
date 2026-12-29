@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Principles"
+  short_description: "Write, apply and test the rules a project decides by"
+  default_prompt: "Use $design-principles to draft this project's principles from decisions already made."
