@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Review Board"
+  short_description: "Lay a pull request out on a board a person can review"
+  default_prompt: "Use $pr-review-board to make the review board and the description for this pull request."
