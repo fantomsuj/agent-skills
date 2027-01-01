@@ -1,0 +1,4 @@
+interface:
+  display_name: "Empirical Research"
+  short_description: "Test a new idea against principles, goals and evidence"
+  default_prompt: "Use $empirical-research to check this idea against our principles and goals before we build it."
