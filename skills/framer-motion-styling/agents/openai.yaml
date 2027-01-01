@@ -1,0 +1,4 @@
+interface:
+  display_name: "Framer Motion Styling"
+  short_description: "Direct, build and check landing page animation with Motion"
+  default_prompt: "Use $framer-motion-styling to plan and build the animation for this page."
