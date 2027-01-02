@@ -1,0 +1,6 @@
+interface:
+  display_name: "Decision Review"
+  short_description: "Catch up on recorded decisions as one front page of articles, reviewed in a single reply"
+  default_prompt: "Use $decision-review to catch me up on the decisions made since I last looked."
+policy:
+  allow_implicit_invocation: false
